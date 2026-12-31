@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GymFit Pro - Tu Rutina y Horarios</title>
+    <meta name="description"
+        content="App mobile-first para seguimiento de rutinas de gimnasio, cardio, horarios y costos con persistencia local.">
+    <meta name="theme-color" content="#0f0f11">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GymFit Pro">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        carbon: '#0f0f11',
+                        surface: '#1a1a1f',
+                        surfaceHover: '#24242b',
+                        accent: '#facc15', // Amarillo ámbar energético
+                        accentDark: '#eab308',
+                        sportOrange: '#f97316'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Barlow Condensed', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Barlow Condensed (títulos deportivos) + Inter (lectura nítida) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        /* Ajustes base mobile-first y prevención de scroll horizontal */
+        html,
+        body {
+            background-color: #0f0f11;
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        input,
+        select,
+        textarea {
+            user-select: text;
+        }
+
+        /* Ocultar scrollbar en tiras horizontales de días */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animaciones suaves de cambio de vista */
+        .view-enter {
+            animation: fadeSlideUp 0.22s ease-out forwards;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-carbon text-white font-sans min-h-screen flex flex-col">
+
+    <!-- Contenedor principal mobile-first centrado en pantallas grandes -->
+    <div id="app"
+        class="w-full max-w-md mx-auto min-h-screen flex flex-col relative bg-carbon shadow-2xl border-x border-white/5">
+
+        <!-- HEADER SUPERIOR FIJO -->
+        <header
+            class="sticky top-0 z-30 bg-carbon/90 backdrop-blur-md border-b border-white/10 px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Botón Volver (oculto en inicio) -->
+                <button id="btn-back" onclick="goBack()"
+                    class="hidden p-2 -ml-2 rounded-xl bg-surface hover:bg-surfaceHover active:scale-95 transition text-accent"
+                    aria-label="Volver">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div class="flex items-center gap-2.5">
+                    <div
+                        class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-carbon shadow-lg shadow-accent/20">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3 10h2m14 0h2M7 6v12m10-12v12M5 8v8m14-8v8M7 12h10" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 id="header-title"
+                            class="font-display text-2xl font-black tracking-wide uppercase leading-none text-white">
+                            GYMFIT <span class="text-accent">PRO</span></h1>
+                        <p id="header-subtitle" class="text-[11px] text-zinc-400 font-medium tracking-wide">
+                            ENTRENAMIENTO & HORARIOS</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón de Ajustes PWA (manifest.json / sw.js / instalar) -->
+            <button onclick="openPwaModal()"
+                class="p-2.5 rounded-xl bg-surface hover:bg-surfaceHover active:scale-95 transition text-zinc-300 hover:text-accent border border-white/5"
+                aria-label="Configuración PWA">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- ÁREA DE CONTENIDO DINÁMICO -->
+        <main id="main-content" class="flex-1 px-4 py-5 pb-24">
+            <!-- Las vistas se renderizan aquí vía JavaScript -->
+        </main>
+
+        <!-- BOTÓN FLOTANTE "+" (FAB) PARA AGREGAR EJERCICIOS (Visible solo en vistas de categoría) -->
+        <button id="fab-add" onclick="openExerciseModal()"
+            class="hidden fixed bottom-24 right-5 md:right-[calc(50%-12.5rem)] z-40 w-14 h-14 rounded-2xl bg-accent hover:bg-accentDark text-carbon shadow-xl shadow-accent/30 flex items-center justify-center active:scale-90 transition-transform"
+            aria-label="Agregar ejercicio">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+        </button>
+
+        <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA (Visible en subpantallas de rutina) -->
+        <nav id="bottom-nav"
+            class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-surface/95 backdrop-blur-md border-t border-white/10 px-2 py-2 flex items-center justify-around">
+            <button onclick="navigate('home')"
+                class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400 hover:text-white transition"
+                data-nav="home">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span class="text-[10px] font-semibold uppercase tracking-wider">Inicio</span>
+            </button>
+            <button onclick="navigate('routine')"
+                class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400 hover:text-white transition"
+                data-nav="routine">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3 10h2m14 0h2M7 6v12m10-12v12M5 8v8m14-8v8M7 12h10" />
+                </svg>
+                <span class="text-[10px] font-semibold uppercase tracking-wider">Rutina</span>
+            </button>
+            <button onclick="navigate('summary')"
+                class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400 hover:text-white transition"
+                data-nav="summary">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span class="text-[10px] font-semibold uppercase tracking-wider">Semana</span>
+            </button>
+            <button onclick="navigate('schedule')"
+                class="nav-item flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-zinc-400 hover:text-white transition"
+                data-nav="schedule">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-[10px] font-semibold uppercase tracking-wider">Horarios</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- MODAL: AGREGAR / EDITAR EJERCICIO -->
+    <div id="exercise-modal"
+        class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div
+            class="w-full max-w-md bg-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl view-enter">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="modal-title" class="font-display text-2xl font-extrabold uppercase tracking-wide text-accent">
+                    Nuevo Ejercicio</h2>
+                <button onclick="closeExerciseModal()" class="p-2 rounded-xl bg-carbon text-zinc-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="exercise-form" onsubmit="saveExercise(event)" class="space-y-4">
+                <input type="hidden" id="edit-exercise-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Nombre del
+                        ejercicio</label>
+                    <input type="text" id="ex-name" required placeholder="Ej: Press de banca / Cinta"
+                        class="w-full px-4 py-3 rounded-xl bg-carbon border border-white/10 focus:border-accent focus:outline-none text-white placeholder-zinc-500 font-medium">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label id="label-reps"
+                            class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Repeticiones</label>
+                        <input type="text" id="ex-reps" required placeholder="Ej: 12 o 30 min"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon border border-white/10 focus:border-accent focus:outline-none text-white placeholder-zinc-500 font-medium">
+                    </div>
+                    <div>
+                        <label
+                            class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Series</label>
+                        <input type="text" id="ex-sets" required placeholder="Ej: 4"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon border border-white/10 focus:border-accent focus:outline-none text-white placeholder-zinc-500 font-medium">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label id="label-weight"
+                            class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Peso /
+                            Nivel</label>
+                        <input type="text" id="ex-weight" required placeholder="Ej: 60 kg / Nivel 5"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon border border-white/10 focus:border-accent focus:outline-none text-white placeholder-zinc-500 font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Día de
+                            la semana</label>
+                        <select id="ex-day"
+                            class="w-full px-3 py-3 rounded-xl bg-carbon border border-white/10 focus:border-accent focus:outline-none text-white font-medium">
+                            <option value="Lunes">Lunes</option>
+                            <option value="Martes">Martes</option>
+                            <option value="Miércoles">Miércoles</option>
+                            <option value="Jueves">Jueves</option>
+                            <option value="Viernes">Viernes</option>
+                            <option value="Sábado">Sábado</option>
+                            <option value="Domingo">Domingo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeExerciseModal()"
+                        class="flex-1 py-3.5 rounded-xl bg-carbon border border-white/10 text-zinc-300 font-bold uppercase text-sm hover:bg-surfaceHover transition">Cancelar</button>
+                    <button type="submit"
+                        class="flex-1 py-3.5 rounded-xl bg-accent hover:bg-accentDark text-carbon font-black uppercase text-sm tracking-wide shadow-lg shadow-accent/20 transition">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIGURACIÓN PWA (Descarga de manifest.json y sw.js) -->
+    <div id="pwa-modal"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-surface border border-white/10 rounded-3xl p-5 shadow-2xl view-enter">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-white">App <span
+                        class="text-accent">Instalable (PWA)</span></h2>
+                <button onclick="closePwaModal()" class="p-2 rounded-xl bg-carbon text-zinc-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+                Instalá GymFit Pro en tu dispositivo cuando el navegador lo permita. Tus rutinas y horarios se guardan localmente en este dispositivo.
+            </p>
+            <div class="space-y-2.5 mb-4">
+                <button id="install-app-btn" onclick="installApp()"
+                    class="w-full py-3 px-4 rounded-xl bg-accent hover:bg-accentDark text-carbon font-black uppercase tracking-wide text-sm flex items-center justify-center gap-2 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 17v3h14v-3" />
+                    </svg>
+                    Instalar aplicación
+                </button>
+                <button onclick="confirmResetData()"
+                    class="w-full py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs font-bold uppercase tracking-wider transition mt-2">
+                    Restablecer datos por defecto
+                </button>
+            </div>
+            <div id="pwa-status" class="text-[11px] text-center text-zinc-400" aria-live="polite">
+                Comprobando compatibilidad de instalación…
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMACIÓN / TOAST NO BLOQUEANTE -->
+    <div id="confirm-modal"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="w-full max-w-xs bg-surface border border-white/10 rounded-2xl p-5 shadow-2xl text-center">
+            <p id="confirm-message" class="text-sm font-medium text-white mb-4"></p>
+            <div class="flex gap-2.5">
+                <button onclick="closeConfirmModal()"
+                    class="flex-1 py-2.5 rounded-xl bg-carbon border border-white/10 text-xs font-bold uppercase text-zinc-300">Cancelar</button>
+                <button id="confirm-action-btn"
+                    class="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-xs font-bold uppercase">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIÓN -->
+    <div id="toast"
+        class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-accent text-carbon font-bold text-xs uppercase tracking-wider shadow-xl flex items-center gap-2">
+        <span id="toast-text">Guardado</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. CONSTANTES, DÍAS E ÍCONOS SVG VECTORIALES
+        // ============================================================
+        const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+        const CATEGORIES = [
+            { id: 'brazos', name: 'Brazos', desc: 'Bíceps, tríceps y antebrazos', color: 'from-amber-400/20 to-amber-600/5' },
+            { id: 'piernas', name: 'Piernas', desc: 'Cuádriceps, isquios y gemelos', color: 'from-orange-500/20 to-orange-600/5' },
+            { id: 'pecho', name: 'Pecho', desc: 'Pectoral superior, medio e inferior', color: 'from-yellow-400/20 to-yellow-600/5' },
+            { id: 'espalda', name: 'Espalda', desc: 'Dorsales, trapecio y lumbares', color: 'from-amber-500/20 to-orange-500/5' },
+            { id: 'cardio', name: 'Cardio', desc: 'Cinta, Bicicleta y Elíptico', color: 'from-emerald-400/20 to-emerald-600/5' }
+        ];
+
+        // Íconos SVG consistentes y nítidos para cada grupo muscular
+        function getCategoryIcon(catId, className = 'w-8 h-8') {
+            const icons = {
+                brazos: `<svg class="${className}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17.5L4 15m13.5-8.5L20 9M5 13l6-6m2 10l6-6M8 10l6 6m-7-7l2-2m6 6l2-2"/>
+                    <circle cx="6.5" cy="17.5" r="2"/>
+                    <circle cx="17.5" cy="6.5" r="2"/>
+                </svg>`,
+                piernas: `<svg class="${className}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h10l-1 8 2 6a2 2 0 01-2 2h-1l-2-6h-2l-2 6H8a2 2 0 01-2-2l2-6-1-8z"/>
+                </svg>`,
+                pecho: `<svg class="${className}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 9c0-2 2-4 5-4 1.5 0 2.5.8 3 1.5.5-.7 1.5-1.5 3-1.5 3 0 5 2 5 4 0 3.5-3.5 6.5-8 10.5C7.5 15.5 4 12.5 4 9z"/>
+                </svg>`,
+                espalda: `<svg class="${className}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16M8 6l4 2 4-2M6 10l6 3 6-3M8 15l4 2 4-2"/>
+                </svg>`,
+                cardio: `<svg class="${className}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-5 4 10 2-5h6"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78"/>
+                </svg>`
+            };
+            return icons[catId] || icons.brazos;
+        }
+
+        // ============================================================
+        // 2. ESTADO Y PERSISTENCIA EN LOCALSTORAGE
+        // ============================================================
+        const STORAGE_KEYS = {
+            EXERCISES: 'gymfit_exercises_v1',
+            SCHEDULE_IMG: 'gymfit_schedule_img_v1'
+        };
+
+        // Datos iniciales con Cardio precargado (Cinta, Bicicleta, Elíptico)
+        const DEFAULT_EXERCISES = [
+            { id: 'c1', category: 'cardio', name: 'Cinta', reps: '25 min', sets: '1', weight: 'Vel 7 / Inc 2%', day: 'Lunes' },
+            { id: 'c2', category: 'cardio', name: 'Bicicleta', reps: '30 min', sets: '1', weight: 'Nivel 6', day: 'Miércoles' },
+            { id: 'c3', category: 'cardio', name: 'Elíptico', reps: '20 min', sets: '1', weight: 'Nivel 5', day: 'Viernes' }
+        ];
+
+        let state = {
+            view: 'home', // 'home' | 'schedule' | 'routine' | 'category' | 'summary'
+            history: [],
+            activeCategory: 'brazos',
+            selectedDayFilter: 'Todos', // Para filtrar en la categoría
+            summaryDayFilter: 'Lunes',  // Para el resumen semanal
+            exercises: [],
+            scheduleImage: null
+        };
+
+        function loadData() {
+            try {
+                const rawEx = localStorage.getItem(STORAGE_KEYS.EXERCISES);
+                if (rawEx) {
+                    state.exercises = JSON.parse(rawEx);
+                } else {
+                    state.exercises = [...DEFAULT_EXERCISES];
+                    saveExercisesToStorage();
+                }
+                const savedImg = localStorage.getItem(STORAGE_KEYS.SCHEDULE_IMG);
+                if (savedImg) state.scheduleImage = savedImg;
+            } catch (e) {
+                console.error('Error leyendo LocalStorage:', e);
+                state.exercises = [...DEFAULT_EXERCISES];
+            }
+        }
+
+        function saveExercisesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.EXERCISES, JSON.stringify(state.exercises));
+            } catch (e) {
+                showToast('Error al guardar en memoria');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        // ============================================================
+        // 3. NAVEGACIÓN ENTRE VISTAS
+        // ============================================================
+        function navigate(viewName, categoryId = null) {
+            if (state.view !== viewName) {
+                state.history.push(state.view);
+            }
+            state.view = viewName;
+            if (categoryId) {
+                state.activeCategory = categoryId;
+                state.selectedDayFilter = 'Todos';
+            }
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goBack() {
+            if (state.view === 'category') {
+                state.view = 'routine';
+            } else if (state.view === 'routine' || state.view === 'schedule' || state.view === 'summary') {
+                state.view = 'home';
+            } else {
+                state.view = state.history.pop() || 'home';
+            }
+            render();
+        }
+
+        // ============================================================
+        // 4. RENDERIZADO DE PANTALLAS
+        // ============================================================
+        function render() {
+            const main = document.getElementById('main-content');
+            const btnBack = document.getElementById('btn-back');
+            const fab = document.getElementById('fab-add');
+            const bottomNav = document.getElementById('bottom-nav');
+            const title = document.getElementById('header-title');
+            const subtitle = document.getElementById('header-subtitle');
+
+            // Control de visibilidad de barra inferior, botón volver y FAB
+            const isHome = state.view === 'home';
+            btnBack.classList.toggle('hidden', isHome);
+            bottomNav.classList.toggle('hidden', isHome);
+            fab.classList.toggle('hidden', state.view !== 'category');
+
+            // Actualizar estado activo de la barra inferior
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const target = btn.getAttribute('data-nav');
+                const active = (target === state.view) || (target === 'routine' && state.view === 'category');
+                btn.classList.toggle('text-accent', active);
+                btn.classList.toggle('bg-white/5', active);
+                btn.classList.toggle('text-zinc-400', !active);
+            });
+
+            if (state.view === 'home') {
+                title.innerHTML = `GYMFIT <span class="text-accent">PRO</span>`;
+                subtitle.textContent = 'ENTRENAMIENTO & HORARIOS';
+                main.innerHTML = renderHome();
+            } else if (state.view === 'schedule') {
+                title.innerHTML = `HORARIOS <span class="text-accent">& COSTOS</span>`;
+                subtitle.textContent = 'AFICHE INFORMATIVO';
+                main.innerHTML = renderSchedule();
+            } else if (state.view === 'routine') {
+                title.innerHTML = `TU <span class="text-accent">RUTINA</span>`;
+                subtitle.textContent = 'SELECCIONÁ UN GRUPO MUSCULAR';
+                main.innerHTML = renderRoutineMenu();
+            } else if (state.view === 'category') {
+                const cat = CATEGORIES.find(c => c.id === state.activeCategory);
+                title.innerHTML = `${cat.name.toUpperCase()} <span class="text-accent">WORKOUT</span>`;
+                subtitle.textContent = cat.desc.toUpperCase();
+                main.innerHTML = renderCategory(cat);
+            } else if (state.view === 'summary') {
+                title.innerHTML = `RUTINA <span class="text-accent">SEMANAL</span>`;
+                subtitle.textContent = 'ORGANIZACIÓN POR DÍA';
+                main.innerHTML = renderSummary();
+            }
+        }
+
+        // PANTALLA 1: INICIO (2 botones grandes destacados)
+        function renderHome() {
+            const totalEx = state.exercises.length;
+            const daysUsed = new Set(state.exercises.map(e => e.day)).size;
+
+            return `
+                <div class="view-enter space-y-5 pt-2">
+                    <!-- Banner Motivacional / Estadísticas rápidas -->
+                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface via-surface to-zinc-900 border border-white/10 p-6">
+                        <div class="absolute -right-8 -top-8 w-36 h-36 bg-accent/10 rounded-full blur-2xl"></div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-accent/15 text-accent text-[11px] font-bold uppercase tracking-wider mb-3">
+                            Panel Principal
+                        </span>
+                        <h2 class="font-display text-4xl font-black uppercase leading-none text-white mb-2">
+                            Superá tus<br><span class="text-accent">límites hoy</span>
+                        </h2>
+                        <p class="text-sm text-zinc-400 mb-5">Gestioná tus ejercicios por día y consultá los horarios del gimnasio en un toque.</p>
+                        
+                        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
+                            <div>
+                                <div class="font-display text-2xl font-black text-white">${totalEx}</div>
+                                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Ejercicios cargados</div>
+                            </div>
+                            <div>
+                                <div class="font-display text-2xl font-black text-accent">${daysUsed}/7</div>
+                                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Días activos</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTÓN 1: HORARIOS Y COSTOS -->
+                    <button onclick="navigate('schedule')" class="w-full text-left group relative overflow-hidden rounded-3xl bg-surface hover:bg-surfaceHover border border-white/10 p-6 transition active:scale-[0.98] shadow-xl">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 rounded-2xl bg-sportOrange/15 border border-sportOrange/30 flex items-center justify-center text-sportOrange shrink-0">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-3xl font-black uppercase tracking-wide text-white group-hover:text-sportOrange transition">Horarios y costos</h3>
+                                    <p class="text-xs text-zinc-400 mt-0.5">Ver afiche oficial o subir tu propia foto</p>
+                                </div>
+                            </div>
+                            <svg class="w-6 h-6 text-zinc-500 group-hover:text-white group-hover:translate-x-1 transition shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </button>
+
+                    <!-- BOTÓN 2: RUTINA -->
+                    <button onclick="navigate('routine')" class="w-full text-left group relative overflow-hidden rounded-3xl bg-accent hover:bg-accentDark p-6 transition active:scale-[0.98] shadow-xl shadow-accent/15">
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 rounded-2xl bg-carbon text-accent flex items-center justify-center shrink-0 shadow-inner">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M7 6v12m10-12v12M5 8v8m14-8v8M7 12h10"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-3xl font-black uppercase tracking-wide text-carbon">Rutina</h3>
+                                    <p class="text-xs font-semibold text-carbon/75 mt-0.5">Brazos, Piernas, Pecho, Espalda y Cardio</p>
+                                </div>
+                            </div>
+                            <svg class="w-6 h-6 text-carbon/70 group-hover:text-carbon group-hover:translate-x-1 transition shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </button>
+
+                    <!-- Acceso rápido a resumen semanal -->
+                    <button onclick="navigate('summary')" class="w-full py-3.5 px-4 rounded-2xl bg-surface/60 hover:bg-surface border border-white/10 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-300 hover:text-accent transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Ver Rutina Completa por Día
+                    </button>
+                </div>
+            `;
+        }
+
+        // PANTALLA 2: HORARIOS Y COSTOS (Afiche placeholder estilizado + Subida de imagen propia a LocalStorage)
+        function renderSchedule() {
+            const imgContent = state.scheduleImage
+                ? `<div class="rounded-3xl overflow-hidden border border-white/10 bg-surface shadow-2xl">
+                       <img src="${state.scheduleImage}" alt="Afiche de Horarios y Costos" class="w-full h-auto object-contain max-h-[65vh]">
+                   </div>`
+                : `<!-- Afiche Placeholder Estilizado -->
+                   <div class="rounded-3xl bg-gradient-to-b from-surface to-carbon border-2 border-accent/40 p-6 shadow-2xl relative overflow-hidden">
+                       <div class="text-center border-b border-white/10 pb-4 mb-5">
+                           <span class="px-3 py-1 rounded-full bg-accent text-carbon text-[10px] font-black uppercase tracking-widest">Temporada 2026</span>
+                           <h2 class="font-display text-4xl font-black uppercase text-white mt-3 tracking-wide">Horarios <span class="text-accent">& Costos</span></h2>
+                           <p class="text-xs text-zinc-400 mt-1">Musculación • Funcional • Cardio</p>
+                       </div>
+
+                       <div class="space-y-3 mb-6">
+                           <div class="flex items-center justify-between p-3.5 rounded-2xl bg-carbon/80 border border-white/5">
+                               <span class="font-bold text-sm text-white">Lunes a Viernes</span>
+                               <span class="font-display text-xl font-black text-accent">07:00 a 22:00 hs</span>
+                           </div>
+                           <div class="flex items-center justify-between p-3.5 rounded-2xl bg-carbon/80 border border-white/5">
+                               <span class="font-bold text-sm text-white">Sábados</span>
+                               <span class="font-display text-xl font-black text-accent">09:00 a 18:00 hs</span>
+                           </div>
+                           <div class="flex items-center justify-between p-3.5 rounded-2xl bg-carbon/80 border border-white/5">
+                               <span class="font-bold text-sm text-zinc-400">Domingos y Feriados</span>
+                               <span class="font-display text-lg font-bold text-zinc-500 uppercase">Cerrado</span>
+                           </div>
+                       </div>
+
+                       <h3 class="font-display text-xl font-black uppercase text-white mb-3 tracking-wide">Planes Mensuales</h3>
+                       <div class="grid grid-cols-2 gap-3 mb-4">
+                           <div class="p-4 rounded-2xl bg-carbon border border-white/10 text-center">
+                               <div class="text-[11px] uppercase text-zinc-400 font-bold">Pase 3 Días</div>
+                               <div class="font-display text-3xl font-black text-white mt-1">$22.000</div>
+                               <div class="text-[10px] text-zinc-500 mt-1">Por mes</div>
+                           </div>
+                           <div class="p-4 rounded-2xl bg-accent/10 border border-accent/40 text-center">
+                               <div class="text-[11px] uppercase text-accent font-bold">Pase Libre</div>
+                               <div class="font-display text-3xl font-black text-accent mt-1">$28.000</div>
+                               <div class="text-[10px] text-zinc-400 mt-1">Todos los días</div>
+                           </div>
+                       </div>
+                       <p class="text-[10px] text-center text-zinc-500">Imagen de referencia. Podés cargar la foto real de tu gimnasio abajo.</p>
+                   </div>`;
+
+            return `
+                <div class="view-enter space-y-4">
+                    ${imgContent}
+
+                    <!-- Controles para subir/cambiar imagen propia -->
+                    <div class="bg-surface border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+                        <label class="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accentDark text-carbon font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            ${state.scheduleImage ? 'Cambiar foto de horarios' : 'Subir foto de horarios'}
+                            <input type="file" accept="image/*" class="hidden" onchange="handleScheduleImageUpload(event)">
+                        </label>
+                        ${state.scheduleImage ? `
+                        <button onclick="removeScheduleImage()" class="w-full py-2.5 rounded-xl bg-carbon hover:bg-red-500/15 border border-white/10 text-zinc-400 hover:text-red-400 text-xs font-bold uppercase tracking-wider transition">
+                            Volver al afiche por defecto
+                        </button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleScheduleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const dataUrl = e.target.result;
+                    localStorage.setItem(STORAGE_KEYS.SCHEDULE_IMG, dataUrl);
+                    state.scheduleImage = dataUrl;
+                    render();
+                    showToast('Imagen guardada localmente');
+                } catch (err) {
+                    showToast('Imagen muy pesada para LocalStorage');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeScheduleImage() {
+            localStorage.removeItem(STORAGE_KEYS.SCHEDULE_IMG);
+            state.scheduleImage = null;
+            render();
+            showToast('Afiche restaurado');
+        }
+
+        // PANTALLA 3: MENÚ DE RUTINA (5 botones grandes + ver resumen semanal)
+        function renderRoutineMenu() {
+            const cards = CATEGORIES.map(cat => {
+                const count = state.exercises.filter(e => e.category === cat.id).length;
+                return `
+                    <button onclick="navigate('category', '${cat.id}')" class="w-full text-left rounded-2xl bg-gradient-to-r ${cat.color} bg-surface hover:bg-surfaceHover border border-white/10 p-4 flex items-center justify-between transition active:scale-[0.98] shadow-lg">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-carbon/90 border border-white/10 flex items-center justify-center text-accent shrink-0">
+                                ${getCategoryIcon(cat.id, 'w-8 h-8')}
+                            </div>
+                            <div>
+                                <h3 class="font-display text-2xl font-black uppercase tracking-wide text-white">${cat.name}</h3>
+                                <p class="text-xs text-zinc-400">${cat.desc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-carbon/80 text-[11px] font-bold text-accent border border-white/5">${count}</span>
+                            <svg class="w-5 h-5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="view-enter space-y-3.5">
+                    ${cards}
+
+                    <button onclick="navigate('summary')" class="w-full mt-2 py-4 px-5 rounded-2xl bg-accent hover:bg-accentDark text-carbon font-black uppercase text-sm tracking-wider flex items-center justify-center gap-2.5 shadow-xl shadow-accent/15 active:scale-[0.98] transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Ver Rutina Completa por Día
+                    </button>
+                </div>
+            `;
+        }
+
+        // PANTALLA 4: CATEGORÍA DE EJERCICIOS
+        function renderCategory(cat) {
+            const catExercises = state.exercises.filter(e => {
+                if (e.category !== cat.id) return false;
+                if (state.selectedDayFilter !== 'Todos' && e.day !== state.selectedDayFilter) return false;
+                return true;
+            });
+
+            const dayPills = ['Todos', ...DAYS].map(day => {
+                const active = state.selectedDayFilter === day;
+                return `
+                    <button onclick="setDayFilter('${day}')" class="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 transition ${active ? 'bg-accent text-carbon shadow-md shadow-accent/20' : 'bg-surface text-zinc-400 border border-white/5 hover:text-white'}">
+                        ${day === 'Todos' ? 'Todos' : day.slice(0, 3)}
+                    </button>
+                `;
+            }).join('');
+
+            const listHtml = catExercises.length > 0
+                ? catExercises.map(ex => `
+                    <div class="rounded-2xl bg-surface border border-white/10 p-4 shadow-lg space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-md bg-accent/15 text-accent text-[10px] font-bold uppercase tracking-wider mb-1.5">${ex.day}</span>
+                                <h4 class="font-display text-2xl font-black uppercase text-white leading-tight">${ex.name}</h4>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openExerciseModal('${ex.id}')" class="p-2 rounded-xl bg-carbon text-zinc-300 hover:text-accent border border-white/5 transition" aria-label="Editar">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                <button onclick="confirmDeleteExercise('${ex.id}')" class="p-2 rounded-xl bg-carbon text-zinc-400 hover:text-red-400 border border-white/5 transition" aria-label="Eliminar">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/5">
+                            <div class="bg-carbon rounded-xl p-2.5 text-center border border-white/5">
+                                <div class="text-[10px] uppercase text-zinc-400 font-semibold">${cat.id === 'cardio' ? 'Tiempo / Reps' : 'Reps'}</div>
+                                <div class="font-display text-lg font-black text-white mt-0.5">${ex.reps}</div>
+                            </div>
+                            <div class="bg-carbon rounded-xl p-2.5 text-center border border-white/5">
+                                <div class="text-[10px] uppercase text-zinc-400 font-semibold">Series</div>
+                                <div class="font-display text-lg font-black text-white mt-0.5">${ex.sets}</div>
+                            </div>
+                            <div class="bg-carbon rounded-xl p-2.5 text-center border border-white/5">
+                                <div class="text-[10px] uppercase text-zinc-400 font-semibold">${cat.id === 'cardio' ? 'Nivel / Vel' : 'Peso'}</div>
+                                <div class="font-display text-lg font-black text-accent mt-0.5">${ex.weight}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')
+                : `
+                    <div class="rounded-3xl bg-surface/60 border border-dashed border-white/15 p-8 text-center">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-carbon text-zinc-500 flex items-center justify-center mb-3">
+                            ${getCategoryIcon(cat.id, 'w-7 h-7')}
+                        </div>
+                        <p class="text-sm font-semibold text-white">No hay ejercicios cargados</p>
+                        <p class="text-xs text-zinc-400 mt-1">Tocá el botón <span class="text-accent font-bold">+</span> abajo a la derecha para agregar uno.</p>
+                    </div>
+                `;
+
+            return `
+                <div class="view-enter space-y-4">
+                    <!-- Cabecera con ícono grande del grupo muscular -->
+                    <div class="flex items-center gap-4 p-4 rounded-2xl bg-surface border border-white/10">
+                        <div class="w-16 h-16 rounded-2xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0">
+                            ${getCategoryIcon(cat.id, 'w-9 h-9')}
+                        </div>
+                        <div>
+                            <h2 class="font-display text-3xl font-black uppercase text-white leading-none">${cat.name}</h2>
+                            <p class="text-xs text-zinc-400 mt-1">${cat.desc}</p>
+                        </div>
+                    </div>
+
+                    <!-- Selector horizontal de día de la semana -->
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                        ${dayPills}
+                    </div>
+
+                    <!-- Lista de ejercicios -->
+                    <div class="space-y-3 pb-4">
+                        ${listHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setDayFilter(day) {
+            state.selectedDayFilter = day;
+            render();
+        }
+
+        // PANTALLA 5: RESUMEN SEMANAL (Rutina completa agrupada por día)
+        function renderSummary() {
+            const dayTabs = DAYS.map(day => {
+                const count = state.exercises.filter(e => e.day === day).length;
+                const active = state.summaryDayFilter === day;
+                return `
+                    <button onclick="setSummaryDay('${day}')" class="px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 flex items-center gap-1.5 transition ${active ? 'bg-accent text-carbon shadow-md shadow-accent/20' : 'bg-surface text-zinc-400 border border-white/5'}">
+                        ${day.slice(0, 3)}
+                        ${count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-carbon text-accent' : 'bg-carbon text-zinc-300'}">${count}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            const dayExercises = state.exercises.filter(e => e.day === state.summaryDayFilter);
+
+            const content = dayExercises.length > 0
+                ? dayExercises.map(ex => {
+                    const cat = CATEGORIES.find(c => c.id === ex.category) || CATEGORIES[0];
+                    return `
+                        <div class="rounded-2xl bg-surface border border-white/10 p-4 flex items-center gap-3.5 shadow-md">
+                            <div class="w-12 h-12 rounded-xl bg-carbon border border-white/10 text-accent flex items-center justify-center shrink-0">
+                                ${getCategoryIcon(cat.id, 'w-6 h-6')}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-accent">${cat.name}</span>
+                                    <span class="text-[11px] font-bold text-zinc-300">${ex.weight}</span>
+                                </div>
+                                <h4 class="font-display text-xl font-black uppercase text-white truncate">${ex.name}</h4>
+                                <p class="text-xs text-zinc-400 font-medium">${ex.sets} series × ${ex.reps}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : `
+                    <div class="rounded-3xl bg-surface/60 border border-dashed border-white/15 p-8 text-center">
+                        <p class="font-display text-2xl font-black uppercase text-zinc-300">Día de descanso</p>
+                        <p class="text-xs text-zinc-400 mt-1">No tenés ejercicios asignados para el ${state.summaryDayFilter}.</p>
+                        <button onclick="navigate('routine')" class="mt-4 px-5 py-2.5 rounded-xl bg-accent text-carbon font-bold uppercase text-xs tracking-wider">Ir a Rutina</button>
+                    </div>
+                `;
+
+            return `
+                <div class="view-enter space-y-4">
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                        ${dayTabs}
+                    </div>
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-display text-2xl font-black uppercase text-white">${state.summaryDayFilter}</h3>
+                        <span class="text-xs font-semibold text-zinc-400">${dayExercises.length} ejercicios</span>
+                    </div>
+                    <div class="space-y-3">
+                        ${content}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setSummaryDay(day) {
+            state.summaryDayFilter = day;
+            render();
+        }
+
+        // ============================================================
+        // 5. MODAL DE EJERCICIOS (AGREGAR / EDITAR / ELIMINAR)
+        // ============================================================
+        function openExerciseModal(editId = null) {
+            const modal = document.getElementById('exercise-modal');
+            const title = document.getElementById('modal-title');
+            const isCardio = state.activeCategory === 'cardio';
+
+            document.getElementById('label-reps').textContent = isCardio ? 'Tiempo / Reps' : 'Repeticiones';
+            document.getElementById('label-weight').textContent = isCardio ? 'Nivel / Velocidad' : 'Peso';
+            document.getElementById('ex-reps').placeholder = isCardio ? 'Ej: 30 min' : 'Ej: 12';
+            document.getElementById('ex-weight').placeholder = isCardio ? 'Ej: Nivel 6' : 'Ej: 50 kg';
+
+            if (editId) {
+                const ex = state.exercises.find(e => e.id === editId);
+                if (!ex) return;
+                title.textContent = 'Editar Ejercicio';
+                document.getElementById('edit-exercise-id').value = ex.id;
+                document.getElementById('ex-name').value = ex.name;
+                document.getElementById('ex-reps').value = ex.reps;
+                document.getElementById('ex-sets').value = ex.sets;
+                document.getElementById('ex-weight').value = ex.weight;
+                document.getElementById('ex-day').value = ex.day;
+            } else {
+                title.textContent = 'Nuevo Ejercicio';
+                document.getElementById('exercise-form').reset();
+                document.getElementById('edit-exercise-id').value = '';
+                document.getElementById('ex-day').value = state.selectedDayFilter !== 'Todos' ? state.selectedDayFilter : 'Lunes';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeExerciseModal() {
+            document.getElementById('exercise-modal').classList.add('hidden');
+        }
+
+        function saveExercise(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-exercise-id').value;
+            const data = {
+                name: document.getElementById('ex-name').value.trim(),
+                reps: document.getElementById('ex-reps').value.trim(),
+                sets: document.getElementById('ex-sets').value.trim(),
+                weight: document.getElementById('ex-weight').value.trim(),
+                day: document.getElementById('ex-day').value,
+                category: state.activeCategory
+            };
+
+            if (editId) {
+                const idx = state.exercises.findIndex(x => x.id === editId);
+                if (idx !== -1) state.exercises[idx] = { ...state.exercises[idx], ...data };
+                showToast('Ejercicio actualizado');
+            } else {
+                state.exercises.push({ id: 'ex_' + Date.now(), ...data });
+                showToast('Ejercicio agregado');
+            }
+
+            saveExercisesToStorage();
+            closeExerciseModal();
+            render();
+        }
+
+        function confirmDeleteExercise(id) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-message').textContent = '¿Seguro que querés eliminar este ejercicio?';
+            document.getElementById('confirm-action-btn').onclick = () => {
+                state.exercises = state.exercises.filter(e => e.id !== id);
+                saveExercisesToStorage();
+                closeConfirmModal();
+                render();
+                showToast('Ejercicio eliminado');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function confirmResetData() {
+            closePwaModal();
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-message').textContent = '¿Restablecer todos los ejercicios a los valores iniciales?';
+            document.getElementById('confirm-action-btn').onclick = () => {
+                state.exercises = [...DEFAULT_EXERCISES];
+                saveExercisesToStorage();
+                closeConfirmModal();
+                render();
+                showToast('Datos restablecidos');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // ============================================================
+        // 6. INSTALACIÓN PWA
+        // ============================================================
+        let deferredInstallPrompt = null;
+
+        function updateInstallStatus(message, canInstall = false) {
+            const status = document.getElementById('pwa-status');
+            const button = document.getElementById('install-app-btn');
+            if (status) status.textContent = message;
+            if (button) {
+                button.disabled = !canInstall;
+                button.classList.toggle('opacity-50', !canInstall);
+                button.classList.toggle('cursor-not-allowed', !canInstall);
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            updateInstallStatus('La aplicación está lista para instalarse.', true);
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updateInstallStatus('¡GymFit Pro se instaló correctamente!');
+            showToast('Aplicación instalada');
+        });
+
+        async function installApp() {
+            if (!deferredInstallPrompt) {
+                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                updateInstallStatus(isIOS
+                    ? 'En Safari: tocá Compartir y elegí “Agregar a inicio”.'
+                    : 'Si no aparece el aviso, abrí el menú del navegador y elegí “Instalar aplicación” o “Agregar a pantalla de inicio”.');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            updateInstallStatus(choice.outcome === 'accepted'
+                ? 'Instalación aceptada. ¡Que disfrutes GymFit Pro!'
+                : 'La instalación se canceló. Podés intentarlo nuevamente desde el menú del navegador.');
+        }
+
+        function openPwaModal() {
+            document.getElementById('pwa-modal').classList.remove('hidden');
+            if (deferredInstallPrompt) {
+                updateInstallStatus('La aplicación está lista para instalarse.', true);
+            } else if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+                updateInstallStatus('GymFit Pro ya está instalada en este dispositivo.');
+            } else {
+                updateInstallStatus('Para instalar, usá el menú de instalación del navegador si el botón no está disponible.');
+            }
+        }
+
+        function closePwaModal() {
+            document.getElementById('pwa-modal').classList.add('hidden');
+        }
+
+        // Inicialización de la app
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            render();
+        });
+    </script>
+    <script>
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            window.addEventListener('load', async () => {
+                try {
+                    const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+                    await registration.update();
+                    console.info('GymFit Pro: Service Worker activo en', registration.scope);
+                } catch (error) {
+                    console.error('GymFit Pro: no se pudo registrar el Service Worker.', error);
+                    updateInstallStatus('No se pudo activar el modo offline. Revisá que la app esté publicada mediante HTTPS.');
+                }
+            });
+        } else {
+            window.addEventListener('DOMContentLoaded', () => {
+                updateInstallStatus('La instalación PWA requiere HTTPS o localhost.');
+            });
+        }
+    </script>
+</body>
+
+</html>
